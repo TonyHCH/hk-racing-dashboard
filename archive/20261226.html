@@ -31,6 +31,7 @@ header.top{display:grid;gap:8px;border-bottom:1px solid var(--line);padding-bott
 .livechip{font-size:12px;border-radius:999px;padding:3px 10px;border:1px solid rgba(var(--up-rgb),.45);background:rgba(var(--up-rgb),.10);color:var(--up)}
 .livechip.mkt{border-color:rgba(var(--mkt-rgb),.45);background:rgba(var(--mkt-rgb),.10);color:var(--mkt)}
 .bar-top{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:flex-start;position:sticky;top:0;z-index:20;background:var(--panel2);padding:8px 10px;border-radius:12px}
+.home{flex:none;display:inline-grid;place-items:center;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--ink);font-size:13px;font-weight:600;text-decoration:none}.home[hidden]{display:none}
 .arch-wrap{margin-left:auto;display:none;align-items:center;gap:8px;font-size:12px;color:var(--mute)}
 .arch-wrap select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font:12.5px var(--f-body);cursor:pointer}
 .seg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px;overflow-x:auto;max-width:100%}
@@ -290,7 +291,7 @@ td.pw{color:var(--mute);font-size:12.5px}
  .seg button{min-height:34px;min-width:34px;padding:6px 6px;white-space:nowrap}
  #racebtns button{min-width:38px;padding:6px 7px}
  .wrap{padding:14px 10px 90px;gap:18px}h1{font-size:21px}
- .bar-top{flex-wrap:wrap;gap:8px;padding:6px 8px}#racebtns{flex-wrap:nowrap;overflow-x:auto}.arch-wrap{margin-left:0}
+ .bar-top{flex-wrap:wrap;gap:8px;padding:6px 8px}#racebtns{flex:1;min-width:0;flex-wrap:nowrap;overflow-x:auto}.arch-wrap{margin-left:0}
  .bar-top .sub{white-space:nowrap}.mrc .fp{margin-left:6px;font-size:12px}
  .m-hint{display:inline-block}
 }
@@ -436,6 +437,7 @@ tr.pavg td{background:rgba(var(--ai-rgb),.07);font-weight:600}tr.pavg .pr-h{whit
 </header>
 <div class="mtop"><span id="mtop"></span><button type="button" id="find">搜尋馬匹</button></div>
 <div class="bar-top" role="navigation" aria-label="場次">
+<a class="home" id="home" href="./index.html" hidden>主頁</a>
 <div class="races" id="racebtns" role="group" aria-label="場次"></div>
 <div class="arch-wrap" id="arch-wrap"><label for="arch-sel">賽日</label><select id="arch-sel"></select></div>
 </div>
@@ -1041,7 +1043,8 @@ function applyEat(j){
   if(e.ai&&e.ai_at&&r.ai_at!==e.ai_at){r.ai_at=e.ai_at;n++;r.horses.forEach(x=>{const k=e.ai[x.no];x.ai=['O','X','X2'].includes(k)?k:null})}
   if(e.eat&&e.at&&r.eat_at!==e.at){r.eat_at=e.at;n++;r.horses.forEach(x=>{const v=e.eat[x.no];x.eat=Array.isArray(v)&&v.length===3&&v.every(Number.isFinite)?v:null})}
   if(e.adv&&e.adv_at&&r.adv_at!==e.adv_at){r.adv_at=e.adv_at;n++;r.horses.forEach(x=>{const v=e.adv[x.no];x.adv=Array.isArray(v)&&v.length===2&&v.every(Number.isFinite)?v:null})}
-  if(e.map&&e.map_at&&r.map_at!==e.map_at&&Array.isArray(e.map.rows)){r.map_at=e.map_at;r.map=e.map;n++}
+  const mp=e.map3&&e.map3_at?e.map3:e.map,mt=e.map3&&e.map3_at||e.map_at; // 有 3 分鐘正式結果便用它，之後不再變
+  if(mp&&mt&&r.map_at!==mt&&Array.isArray(mp.rows)){r.map_at=mt;r.map=mp;n++}
  }
  return n;
 }
@@ -1353,6 +1356,8 @@ if(RST){
  window.scrollTo(0,RST.y||0);
  requestAnimationFrame(()=>requestAnimationFrame(()=>{window.scrollTo(0,RST.y||0);document.body.classList.remove('noanim')}));
 }
+// 網上版才有主頁；返回時帶同現時場次
+if(location.protocol.startsWith('http')){const h=$('home'),a=location.pathname.includes('/archive/');h.hidden=false;h.addEventListener('click',e=>{e.preventDefault();location.href=a?'../index.html':'./index.html'+location.hash.replace('-flow','')})}
 $('foot').innerHTML=`<h4 class="fh" style="margin-top:0">四、模型資料及限制</h4><div class="mi2"><div><b>資料及設定（2026-12-04 最新版本）</b><ul><li>往績基本面（21 項特徵）：以 2023 年 9 月至 2025 年 7 月賽果訓練，已移除未來資料</li><li>四種計法綜合模型：以 2025/26 季擬合往績基本面、騎練組合、市場共識及臨場資金流向之條件 logit 權重</li><li>名次及入位機率：全系統統一採用解析 Plackett–Luce 模型（PLACE_T=1.2），組合機率採用 Lo／Bacon-Shone 折扣模型（λ=0.76）</li><li>實時賽果對照：每場開跑前自動凍結賽前預測，完場後實時抓取馬會名次、收市賠率及官方派彩並對照顯示</li></ul></div><div><b>研究限制</b><ul><li>測試結果不代表未來表現；歷史回測至今未證明任何固定規則可長期跑贏收市賠率</li><li>開跑前最後數分鐘的資金流向仍在累積真實賽日數據（Recorder v3），即時預測會在賽日持續刷新</li><li>若當日未有 28AI 檔，騎練組合會自動改以同場均權處理，對綜合機率影響極微</li><li>高估計勝率組別的入三甲機率可能略偏高，判讀時宜連同歷史同類命中率一併參考</li></ul></div></div><p class="sub">只供參考，不構成投注建議。</p>`;
 (async()=>{
  try{
@@ -1366,7 +1371,7 @@ $('foot').innerHTML=`<h4 class="fh" style="margin-top:0">四、模型資料及�
   if(!wrap||!sel)return;
   const curD=D.date.replace(/-/g,'');
   sel.innerHTML=list.map((x,i)=>{
-   const href=i===0?(inArch?'../index.html':'./index.html'):(inArch?`./${x.date}.html`:`./archive/${x.date}.html`);
+   const href=i===0?(inArch?'../detail.html':'./detail.html'):(inArch?`./${x.date}.html`:`./archive/${x.date}.html`);
    return `<option value="${href}"${x.date===curD?' selected':''}>${esc(x.label)}${i===0?'（最新）':''}</option>`;
   }).join('');
   sel.addEventListener('change',()=>{if(sel.value)location.href=sel.value;});
